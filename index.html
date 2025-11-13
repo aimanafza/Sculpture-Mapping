@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>French Sculptures Journey: Paris to Buenos Aires</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Lato:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Lato', sans-serif;
+            background: #0f1419;
+            color: #f0f0f0;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            height: auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            z-index: 10;
+        }
+        
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 8px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        .artworks-carousel {
+            background: #0f1419;
+            padding: 30px 40px;
+            display: flex;
+            gap: 25px;
+            scroll-behavior: smooth;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .artwork-card-carousel {
+            background: #1f1f1f;
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+            width: 280px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .artwork-card-carousel:hover {
+            border-color: #2c5aa0;
+            background: #252525;
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(44, 90, 160, 0.3);
+        }
+
+        .artwork-card-carousel.active {
+            border-color: #2c5aa0;
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            box-shadow: 0 8px 25px rgba(44, 90, 160, 0.4);
+        }
+
+        .artwork-card-carousel-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1em;
+            font-weight: 500;
+            color: #fff;
+            line-height: 1.4;
+        }
+
+        .artwork-card-carousel.active .artwork-card-carousel-title {
+            color: #fff;
+        }
+
+        .artwork-card-carousel-artist {
+            font-size: 0.9em;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .artwork-card-carousel.active .artwork-card-carousel-artist {
+            color: #e8f0ff;
+        }
+
+        .artwork-card-carousel-details {
+            font-size: 0.85em;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .artwork-card-carousel.active .artwork-card-carousel-details {
+            color: #d0d0d0;
+        }
+
+        .artwork-card-carousel-button {
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85em;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+            align-self: flex-start;
+        }
+
+        .artwork-card-carousel-button:hover {
+            background: #1a3a52;
+            transform: scale(1.05);
+        }
+
+        .main-content {
+            display: flex;
+            height: 600px;
+            gap: 0;
+            padding: 0;
+            background: #0f1419;
+            justify-content: center;
+        }
+        
+        #map {
+            width: 90%;
+            max-width: 1400px;
+            z-index: 1;
+            background: #2a2a2a;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            touch-action: none;
+        }
+        
+        .info-panel {
+            background: #0f1419;
+            padding: 30px 40px;
+            min-height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .info-title {
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .info-text {
+            color: #aaa;
+            line-height: 1.7;
+            font-size: 0.95em;
+        }
+
+        /* custom popup styling */
+        .leaflet-popup-content-wrapper {
+            background: #1a1a1a;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            padding: 0;
+            overflow: hidden;
+            max-width: 600px;
+        }
+
+        .leaflet-popup-content {
+            margin: 0;
+            padding: 0;
+        }
+
+        .popup-card {
+            display: flex;
+            flex-direction: row;
+            gap: 0;
+        }
+
+        .popup-image {
+            width: 250px;
+            height: 300px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .popup-info {
+            flex: 1;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: #1a1a1a;
+        }
+
+        .popup-title {
+            font-weight: 500;
+            color: #fff;
+            font-size: 1.25em;
+            margin-bottom: 12px;
+            border-bottom: 3px solid #2c5aa0;
+            padding-bottom: 10px;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .popup-title a:hover {
+            text-decoration: underline !important;
+            color: #5b9dd9 !important;
+        }
+
+        .popup-content {
+            color: #bbb;
+            font-size: 0.95em;
+            line-height: 1.8;
+        }
+
+        .popup-content strong {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .popup-content p {
+            margin: 8px 0;
+        }
+
+        .popup-content em {
+            color: #999;
+            display: block;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #333;
+            font-style: italic;
+        }
+
+        .leaflet-popup-tip {
+            background: #1a1a1a;
+        }
+
+        .leaflet-popup-close-button {
+            color: #fff;
+            font-weight: bold;
+            font-size: 24px;
+            padding: 0 8px;
+        }
+
+        /* legend */
+        .legend {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            font-size: 0.95em;
+            line-height: 2;
+            max-width: 340px;
+            border: 1px solid #333;
+        }
+        
+        .legend-title {
+            font-weight: 600;
+            font-size: 1.15em;
+            margin-bottom: 15px;
+            color: #fff;
+            border-bottom: 3px solid #2c5aa0;
+            padding-bottom: 10px;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+            color: #aaa;
+        }
+        
+        .legend-item:not(:last-child):hover {
+            color: #fff;
+        }
+        
+        .legend-marker {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 14px;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #333;
+            flex-shrink: 0;
+        }
+        
+        .marker-production {
+            background: #3498db;
+        }
+        
+        .marker-journey {
+            background: #f39c12;
+        }
+        
+        .marker-destination {
+            background: #2c5aa0;
+        }
+        
+        .legend-line {
+            height: 3px;
+            width: 25px;
+            background: #9b59b6;
+            margin-right: 14px;
+        }
+
+        /* leaflet dark mode overrides */
+        .leaflet-control-attribution {
+            background: rgba(26, 26, 26, 0.9) !important;
+            color: #aaa !important;
+        }
+
+        .leaflet-control-attribution a {
+            color: #2c5aa0 !important;
+        }
+
+        /* scrollbar styling */
+        .artworks-carousel::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .artworks-carousel::-webkit-scrollbar-track {
+            background: #1f1f1f;
+        }
+
+        .artworks-carousel::-webkit-scrollbar-thumb {
+            background: #2c5aa0;
+            border-radius: 4px;
+        }
+
+        .artworks-carousel::-webkit-scrollbar-thumb:hover {
+            background: #1a3a52;
+        }
+
+        .info-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .info-panel::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .info-panel::-webkit-scrollbar-thumb {
+            background: #2c5aa0;
+            border-radius: 4px;
+        }
+
+        .info-panel::-webkit-scrollbar-thumb:hover {
+            background: #1a3a52;
+        }
+
+        /* transitions */
+        .leaflet-popup {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .artworks-carousel {
+                padding: 20px;
+                gap: 15px;
+            }
+            .artwork-card-carousel {
+                min-width: 240px;
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .header {
+                padding: 20px;
+            }
+            .artworks-carousel {
+                padding: 15px;
+                gap: 10px;
+            }
+            .artwork-card-carousel {
+                min-width: 200px;
+                padding: 12px;
+            }
+            .info-panel {
+                padding: 15px 20px;
+            }
+            .popup-card {
+                flex-direction: column;
+            }
+            .popup-image {
+                width: 100%;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>French Academic Sculptures: Distribution Journey</h1>
+            <p>Tracing three marble masterpieces from Paris to Buenos Aires (1880s-1937)</p>
+        </div>
+
+        <div class="artworks-carousel" id="carousel">
+            <!-- artwork cards will be inserted here by js -->
+        </div>
+
+        <div class="main-content">
+            <div id="map"></div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="info-title" id="infoTitle">Click any artwork card to explore its journey</div>
+            <div class="info-text" id="infoText">
+                This visualization traces the distribution of three French academic marble sculptures through the Errazuriz-Alvear collection, 
+                showing how French artworks traveled from Parisian studios across the Atlantic to Buenos Aires during the early 20th century.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // initialize map
+        const map = L.map('map').setView([20, -20], 3);
+        
+        // add dark theme map tiles
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 19
+        }).addTo(map);
+
+        // define artwork data
+        const artworks = [
+            {
+                id: 'roulleau',
+                title: 'Hebe y el Aguila de Jupiter',
+                artist: 'Jules Pierre Roulleau',
+                date: 'Late 1880s',
+                material: 'Marble',
+                location: 'Paris, France',
+                coords: [48.8566, 2.3522],
+                type: 'production',
+                image: 'HebeyelAguiladeJupiter.png',
+                description: 'Created in Roulleau\'s Parisian studio as an academic marble sculpture representing classical mythology and youth.',
+                journey: 'Acquired by Matias Errazuriz during his time as Chilean Ambassador to France (1906-1916).',
+                symbolism: 'Youth and beauty in classical form',
+                url: ''
+            },
+            {
+                id: 'rodin',
+                title: 'L\'Eternal Printemps',
+                artist: 'Auguste Rodin',
+                date: '1884 (acquired 1911)',
+                material: 'Marble',
+                location: 'Paris, France',
+                coords: [48.8510, 2.2922],
+                type: 'production',
+                image: 'LaEternaPrimavera.png',
+                description: 'One of Rodin\'s masterpieces depicting two intertwined figures in romantic embrace. A breakthrough in modern sculpture.',
+                journey: 'Rodin personally suggested Errazuriz acquire this work in 1911. Purchased directly from Rodin\'s network.',
+                symbolism: 'Eternal love and renewal of life',
+                url: 'https://universes.art/en/art-destinations/argentina/buenos-aires/museums/museo-arte-decorativo/20'
+            },
+            {
+                id: 'pollet',
+                title: 'The Night (Une Heure de la Nuit)',
+                artist: 'Joseph Michel-Ange Pollet',
+                date: '1848 (marble 1850s)',
+                material: 'Marble',
+                location: 'Paris, France',
+                coords: [48.8731, 2.2896],
+                type: 'production',
+                image: 'TheNight.png',
+                description: 'An allegorical sculpture of a young woman rising in dreamlike ascension. Celebrated for neoclassical beauty.',
+                journey: 'Exhibited at Paris Salons. Part of Pollet\'s series "The Hours." Acquired by the Errazuriz-Alvear collection.',
+                symbolism: 'Night personified as ethereal and floating',
+                url: 'https://universes.art/en/art-destinations/argentina/buenos-aires/museums/museo-arte-decorativo/05'
+            }
+        ];
+
+        const markers = {};
+
+        // create markers
+        artworks.forEach(artwork => {
+            let markerColor;
+            if (artwork.type === 'production') {
+                markerColor = '#3498db';
+            } else if (artwork.type === 'journey') {
+                markerColor = '#f39c12';
+            } else {
+                markerColor = '#2c5aa0';
+            }
+
+            const marker = L.circleMarker(artwork.coords, {
+                radius: 14,
+                fillColor: markerColor,
+                color: '#fff',
+                weight: 3,
+                opacity: 1,
+                fillOpacity: 0.85
+            }).addTo(map);
+
+            // create popup content
+            const popupContent = document.createElement('div');
+            popupContent.className = 'popup-card';
+            popupContent.innerHTML = `
+                <img src="${artwork.image}" alt="${artwork.title}" class="popup-image">
+                <div class="popup-info">
+                    <div class="popup-title">${artwork.url ? `<a href="${artwork.url}" target="_blank" style="color: #fff; text-decoration: none;">${artwork.title}</a>` : artwork.title}</div>
+                    <div class="popup-content">
+                        <p><strong>Artist:</strong> ${artwork.artist}</p>
+                        <p><strong>Date:</strong> ${artwork.date}</p>
+                        <p><strong>Material:</strong> ${artwork.material}</p>
+                        <p><strong>Location:</strong> ${artwork.location}</p>
+                        <em>${artwork.description}</em>
+                    </div>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent, {
+                maxWidth: 600,
+                className: 'custom-popup'
+            });
+            
+            marker.on('popupclose', () => {
+                // reset info panel to default when popup closes
+                document.getElementById('infoTitle').textContent = 'Click any artwork card to explore its journey';
+                document.getElementById('infoText').innerHTML = `
+                    This visualization traces the distribution of three French academic marble sculptures through the Errázuriz-Alvear collection, 
+                    showing how Belle Époque artworks traveled from Parisian studios across the Atlantic to Buenos Aires during the early 20th century.
+                `;
+            });
+            
+            marker.on('click', () => {
+                updateInfoPanel(artwork);
+            });
+
+            markers[artwork.id] = marker;
+        });
+
+        // create carousel cards
+        const carousel = document.getElementById('carousel');
+        artworks.forEach(artwork => {
+            const card = document.createElement('div');
+            card.className = 'artwork-card-carousel';
+            card.id = `carousel-${artwork.id}`;
+            card.innerHTML = `
+                <div class="artwork-card-carousel-title">${artwork.title}</div>
+                <div class="artwork-card-carousel-artist">${artwork.artist}</div>
+                <div class="artwork-card-carousel-details">
+                    <strong>${artwork.date}</strong><br>
+                    ${artwork.location}
+                </div>
+                <button class="artwork-card-carousel-button">View on Map</button>
+            `;
+
+            card.addEventListener('click', () => {
+                // zoom to location
+                map.setView(artwork.coords, 6);
+                
+                // open popup
+                setTimeout(() => {
+                    markers[artwork.id].openPopup();
+                }, 300);
+
+                // update info panel
+                updateInfoPanel(artwork);
+
+                // highlight card
+                document.querySelectorAll('.artwork-card-carousel').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+            });
+
+            carousel.appendChild(card);
+        });
+
+        // update info text panel
+        function updateInfoPanel(artwork) {
+            document.getElementById('infoTitle').textContent = artwork.title + ' — ' + artwork.artist;
+            document.getElementById('infoText').innerHTML = `
+                <strong>Date:</strong> ${artwork.date}<br>
+                <strong>Location:</strong> ${artwork.location}<br>
+                <strong>Symbolism:</strong> ${artwork.symbolism}<br><br>
+                <strong>Journey:</strong> ${artwork.journey}
+            `;
+        }
+
+        // draw routes
+        const routes = [
+            { from: [48.8566, 2.3522], to: [30, -40], color: '#9b59b6' },
+            { from: [48.8510, 2.2922], to: [30, -40], color: '#9b59b6' },
+            { from: [48.8731, 2.2896], to: [30, -40], color: '#9b59b6' },
+            { from: [30, -40], to: [-34.5929, -58.3915], color: '#9b59b6' }
+        ];
+
+        routes.forEach(route => {
+            L.polyline([route.from, route.to], {
+                color: route.color,
+                weight: 3.5,
+                opacity: 0.6,
+                dashArray: '6, 4',
+                lineCap: 'round'
+            }).addTo(map);
+        });
+
+        // add route markers (Atlantic and Buenos Aires)
+        L.circleMarker([30, -40], {
+            radius: 10,
+            fillColor: '#f39c12',
+            color: '#fff',
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 0.85
+        }).addTo(map).bindPopup(`
+            <div class="popup-card" style="width: 300px;">
+                <div class="popup-info" style="width: 100%;">
+                    <div class="popup-title">Atlantic Crossing</div>
+                    <div class="popup-content">
+                        <p><strong>Date:</strong> 1911-1917</p>
+                        <p><strong>Journey:</strong> Industrial-age technology enabled the transatlantic movement of these fragile artworks through specialized shipping, insurance, and protective crating.</p>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        L.circleMarker([-34.5929, -58.3915], {
+            radius: 14,
+            fillColor: '#2c5aa0',
+            color: '#fff',
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 0.85
+        }).addTo(map).bindPopup(`
+            <div class="popup-card" style="width: 300px;">
+                <div class="popup-info" style="width: 100%;">
+                    <div class="popup-title">Museo Nacional de Arte Decorativo</div>
+                    <div class="popup-content">
+                        <p><strong>Location:</strong> Buenos Aires, Argentina</p>
+                        <p><strong>Date:</strong> 1937</p>
+                        <p><strong>Details:</strong> All three sculptures now reside in the permanent collection of the Museo Nacional de Arte Decorativo, housed in the former Errazuriz-Alvear Palace.</p>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // add legend
+        const legend = L.control({position: 'bottomleft'});
+        legend.onAdd = function() {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = `
+                <div class="legend-title">Distribution Timeline</div>
+                <div class="legend-item" id="legend-production" style="cursor: pointer;">
+                    <div class="legend-marker marker-production"></div>
+                    <span>Production in Paris (1880s-1890s)</span>
+                </div>
+                <div class="legend-item" id="legend-atlantic" style="cursor: pointer;">
+                    <div class="legend-marker marker-journey"></div>
+                    <span>Atlantic Crossing (1911-1917)</span>
+                </div>
+                <div class="legend-item" id="legend-museum" style="cursor: pointer;">
+                    <div class="legend-marker marker-destination"></div>
+                    <span>Museum (Buenos Aires, 1937)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-line"></div>
+                    <span>Journey Route</span>
+                </div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+
+        // make legend items clickable
+        setTimeout(() => {
+            document.getElementById('legend-production').addEventListener('click', () => {
+                map.setView([48.8566, 2.3522], 6);
+                markers['roulleau'].openPopup();
+            });
+            document.getElementById('legend-atlantic').addEventListener('click', () => {
+                map.setView([30, -40], 4);
+            });
+            document.getElementById('legend-museum').addEventListener('click', () => {
+                map.setView([-34.5929, -58.3915], 6);
+            });
+        }, 100);
+
+        // fit all markers in view
+        const group = new L.featureGroup(Object.values(markers));
+        map.fitBounds(group.getBounds().pad(0.1));
+    </script>
+</body>
+</html>
